@@ -8,55 +8,73 @@ import androidx.recyclerview.widget.RecyclerView
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import com.dheeraj.ustassignment.R
-import com.dheeraj.ustassignment.ui.fragments.placeholder.PlaceholderContent
+import com.dheeraj.ustassignment.data.DeviceEntity
+import com.dheeraj.ustassignment.databinding.FragmentDevicesListBinding
+import com.dheeraj.ustassignment.repository.DeviceRepository
+import com.dheeraj.ustassignment.ui.adapters.DeviceAdapter
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * A fragment representing a list of Items.
  */
 class DevicesFragment : Fragment() {
 
-    private var columnCount = 1
+
+    private var _binding: FragmentDevicesListBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var repository: DeviceRepository
+    private val adapter = DeviceAdapter(::onDeviceClicked)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        repository = DeviceRepository(requireContext())
 
-        arguments?.let {
-            columnCount = it.getInt(ARG_COLUMN_COUNT)
-        }
     }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        val view = inflater.inflate(R.layout.fragment_devices_list, container, false)
+        _binding = FragmentDevicesListBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        // Set the adapter
-        if (view is RecyclerView) {
-            with(view) {
-                layoutManager = when {
-                    columnCount <= 1 -> LinearLayoutManager(context)
-                    else -> GridLayoutManager(context, columnCount)
-                }
-                adapter = MyDeviceRecyclerViewAdapter(PlaceholderContent.ITEMS)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.rvDevices.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvDevices.adapter = adapter
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            repository.devicesFlow.collectLatest { devices ->
+                adapter.submitList(devices)
             }
         }
-        return view
     }
 
-    companion object {
-
-        // TODO: Customize parameter argument names
-        const val ARG_COLUMN_COUNT = "column-count"
-
-        // TODO: Customize parameter initialization
-        @JvmStatic
-        fun newInstance(columnCount: Int) =
-            DevicesFragment().apply {
-                arguments = Bundle().apply {
-                    putInt(ARG_COLUMN_COUNT, columnCount)
-                }
-            }
+    private fun onDeviceClicked(device: DeviceEntity) {
+        val action = DevicesFragmentDirections
+            .actionDevicesFragmentToDeviceDetails(
+                deviceIp = device.ip,
+                deviceName = device.name
+            )
+        findNavController().navigate(action)
     }
+
+    override fun onStart() {
+        super.onStart()
+        binding.progressDiscovery.visibility = View.VISIBLE
+        repository.startDiscovery()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        binding.progressDiscovery.visibility = View.GONE
+        repository.stopDiscovery()
+    }
+
 }

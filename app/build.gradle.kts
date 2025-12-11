@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
+    id("androidx.navigation.safeargs.kotlin") version "2.9.6"
 
 }
 
@@ -39,6 +40,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+
     }
 }
 
@@ -51,12 +53,17 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
 
+    //google signin
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     // Room (SQLite)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.lifecycle.livedata.ktx)
     implementation(libs.androidx.legacy.support.v4)
+    implementation(libs.androidx.fragment.ktx)
 
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)

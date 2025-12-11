@@ -4,17 +4,23 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.findNavController
+import com.dheeraj.ustassignment.databinding.ActivityMainBinding
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        val view = binding.root
+        setContentView(view)
 
 // If launched via OAuth redirect, forward URI to LoginFragment
-        if (intent?.action == Intent.ACTION_VIEW && intent.data != null) {
+       /* if (intent?.action == Intent.ACTION_VIEW && intent.data != null) {
             handleOAuthRedirect(intent.data!!)
-        }
+        }*/
     }
 
     private fun handleOAuthRedirect(uri: Uri) {
