@@ -1,6 +1,8 @@
 package com.dheeraj.ustassignment.ui.fragments
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.lifecycle.ViewModelProvider
 import androidx.fragment.app.Fragment
 import android.os.Bundle
@@ -9,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.content.ContextCompat.getSystemService
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -23,6 +26,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.dheeraj.ustassignment.R
+import com.dheeraj.ustassignment.data.AuthPreferences
 import com.dheeraj.ustassignment.databinding.FragmentLoginBinding
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -39,6 +43,7 @@ class LoginFragment : Fragment() {
     private val TAG: String="TAG"
     private val loginViewModel: LoginViewModel by viewModels()
     private var _binding: FragmentLoginBinding? = null
+    private lateinit var authPrefs: AuthPreferences
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -55,24 +60,25 @@ class LoginFragment : Fragment() {
 
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        authPrefs = AuthPreferences(requireContext())
+
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        authPrefs = AuthPreferences(requireContext())
 
         val usernameEditText = binding.username
         val passwordEditText = binding.password
         val loginButton = binding.login
-//        val googleLoginButton = binding.googleLogin
+        val googleLoginButton = binding.googleLogin
         val loadingProgressBar = binding.loading
 
-
-        Log.e(TAG, "oncreate")
-
-        loginButton.setOnClickListener {
-            Log.e(TAG, "inside login button")
-        }
         checkLoginStatus()
-        binding.googleLogin.setOnClickListener {
+        googleLoginButton.setOnClickListener {
 
             Log.e(TAG, "inside button")
             /*loadingProgressBar.visibility = View.VISIBLE
@@ -92,9 +98,21 @@ class LoginFragment : Fragment() {
 
     private fun checkLoginStatus() {
 
+        val existingToken = authPrefs.accessToken
+        if (existingToken != null) {
+            if (isNetworkAvailable()){
+                // TODO: check the token with the server and navigate to the devices page
+                navigateToDevices()
+            }
 
+        }
     }
-
+    private fun isNetworkAvailable(): Boolean {
+        val cm = requireContext().getSystemService(ConnectivityManager::class.java)
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
     private suspend fun startOAuth(webClientId: String) {
         val googleIdOption: GetGoogleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(false)
@@ -204,6 +222,7 @@ class LoginFragment : Fragment() {
                         // pass googleIdTokenCredential.getIdToken() to the backend server.
                         // see [validation instructions](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
                         // store the idtoken in preferences and redirect to devices page
+                        authPrefs.accessToken=googleIdTokenCredential.toString()
                         navigateToDevices()
                     } catch (e: GoogleIdTokenParsingException) {
                         Log.e(TAG, "Received an invalid google id token response", e)
